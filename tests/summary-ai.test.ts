@@ -26,7 +26,6 @@ const goodAgenda: Agenda = {
       basedOn: ["horizon"],
     },
   ],
-  explainFirst: [{ topic: "Revenue-share notes", reason: "Some of us are new to investing." }],
   quotes: ["Local jobs matter most to me"],
 };
 

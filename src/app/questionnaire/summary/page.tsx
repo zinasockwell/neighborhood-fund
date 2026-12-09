@@ -4,7 +4,7 @@ import { Suspense } from "react";
 import { MEMBERS } from "@/config/members";
 import { answersFingerprint, type Agreement } from "@/lib/analysis";
 import { getAllAnswers } from "@/lib/questionnaire";
-import { getLatestSummary } from "@/lib/summaries";
+import { agendaItems, getLatestSummary } from "@/lib/summaries";
 import { GenerateButton } from "./generate-button";
 
 export default function SummaryPage() {
@@ -27,9 +27,9 @@ export default function SummaryPage() {
 }
 
 const GROUPS: { agreement: Agreement; title: string; tone: string }[] = [
-  { agreement: "split", title: "Where we differ", tone: "border-amber-300 bg-amber-50" },
-  { agreement: "mostly_aligned", title: "Mostly aligned", tone: "border-stone-200 bg-white" },
   { agreement: "unanimous", title: "Where we agree", tone: "border-emerald-200 bg-emerald-50" },
+  { agreement: "mostly_aligned", title: "Mostly aligned", tone: "border-stone-200 bg-white" },
+  { agreement: "split", title: "Where we differ", tone: "border-amber-300 bg-amber-50" },
 ];
 
 async function Summary() {
@@ -76,7 +76,7 @@ async function Summary() {
           <section>
             <h2 className="text-xl font-semibold">Meeting agenda</h2>
             <ol className="mt-4 space-y-4">
-              {result.agenda.agenda.map((item, i) => (
+              {agendaItems(result.agenda.agenda).map((item, i) => (
                 <li key={i} className="rounded-lg border border-stone-200 bg-white p-5">
                   <p className="font-medium">
                     <span className="mr-2 text-stone-400">{i + 1}.</span>
@@ -87,18 +87,6 @@ async function Summary() {
                 </li>
               ))}
             </ol>
-            {result.agenda.explainFirst.length > 0 && (
-              <div className="mt-6 rounded-lg border border-sky-200 bg-sky-50 p-5">
-                <p className="font-medium">Explain first (for newer investors)</p>
-                <ul className="mt-2 list-disc space-y-1 pl-5">
-                  {result.agenda.explainFirst.map((e, i) => (
-                    <li key={i}>
-                      <strong>{e.topic}:</strong> {e.reason}
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            )}
           </section>
 
           <section>

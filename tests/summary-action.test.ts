@@ -28,7 +28,7 @@ beforeEach(() => {
   mocks.member = MEMBERS[0];
   mocks.answers = everyone();
   mocks.generateAgenda.mockResolvedValue({
-    agenda: { agenda: [], explainFirst: [], quotes: [] },
+    agenda: { agenda: [], quotes: [] },
     warnings: [],
     model: "gpt-4o-mini",
   });

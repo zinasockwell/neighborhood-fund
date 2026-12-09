@@ -1,5 +1,6 @@
 import type { Analysis } from "@/lib/analysis";
 import { db, ensureSchema } from "@/lib/db";
+import { FIXED_AGENDA_ITEMS } from "@/config/agenda";
 import type { Agenda } from "@/lib/summary-ai";
 
 // What we keep of a summary: the word-level comparison and the checked agenda.
@@ -52,4 +53,10 @@ export async function getLatestSummary(): Promise<SavedSummary | undefined> {
     model: String(r.model),
     result: r.result as SummaryResult,
   };
+}
+
+// The AI's agenda items with our fixed items in front (skipping any already present).
+export function agendaItems(items: Agenda["agenda"]): Agenda["agenda"] {
+  const have = new Set(items.map((i) => i.title));
+  return [...FIXED_AGENDA_ITEMS.filter((f) => !have.has(f.title)), ...items];
 }
