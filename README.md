@@ -27,3 +27,15 @@ Create `.env.local` (never committed) with:
 APP_PASSCODE=...      # shared passcode for the group
 OPENAI_API_KEY=...    # added when the AI steps are wired up
 ```
+
+## Tests
+
+```bash
+npm test
+```
+
+Runs the questionnaire tests with generated dummy answers: validation rules,
+saving and privacy in the database, and the form's save action. The database
+tests use clearly fake member ids (`__test_...__`) that are deleted afterward,
+and are skipped if `DATABASE_URL` isn't available (pull it with
+`npx vercel env pull .env.development.local`).
