@@ -37,9 +37,12 @@ The course endpoint only allows the model `gpt-4o-mini` (anything else returns
 
 `/questionnaire/summary` appears once every member has answered.
 
-1. **Plain code compares the answers** (`src/lib/analysis.ts`) and describes each
-   question in words only (unanimous, mostly aligned, split, how far apart). No
-   counts, no names; money questions never name an amount.
+1. **Plain code compares the answers** (`src/lib/analysis.ts`). The page shows,
+   for every question, the answers that were chosen and how many members chose
+   each (never who). The same comparison also produces a words-only sentence per
+   question (no counts, no names; money questions never name an amount), and
+   only those sentences go to the AI. The page recomputes the comparison from
+   the current answers each time it loads.
 2. **The AI drafts a meeting agenda** (`src/lib/summary-ai.ts`) from that
    comparison plus the free-text answers in random order, with names removed.
 3. **Its answer is checked in code** before anyone sees it: quotes must appear

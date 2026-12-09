@@ -2,10 +2,13 @@ import { createHash } from "node:crypto";
 import { QUESTIONS, type Question } from "@/config/questions";
 import type { Answers, MultiAnswer } from "@/lib/answers";
 
-// Compares members' answers and describes the group in WORDS ONLY: no counts,
-// no names. All counting happens here in plain code (exact and testable); the
-// AI later only interprets the result. Nothing in the output identifies who
-// answered what.
+// Compares members' answers. All counting happens here in plain code (exact and
+// testable). Each finding has two views of the same answers:
+//  - `summary`: a words-only sentence (no counts, no names). This is the ONLY
+//    view the AI sees.
+//  - `tally`: which answers were chosen and how many people chose each. This is
+//    for the group's own page and is never sent to the AI.
+// Nothing here says WHO answered what.
 
 export type Agreement = "unanimous" | "mostly_aligned" | "split" | "not_enough_answers";
 
@@ -15,8 +18,18 @@ export type Finding = {
   agreement: Agreement;
   // For ordered questions: are answers close together or far apart?
   spread?: "close" | "wide";
-  // A plain-language sentence for the group; safe to show as is.
+  // A plain-language sentence with no counts. This is what the AI is given.
   summary: string;
+  // The answers that were chosen, with how many members chose each. Absent on
+  // summaries saved before tallies existed.
+  tally?: Tally;
+};
+
+export type Tally = {
+  // What is being counted, e.g. "Ranked first" for the goals question.
+  label?: string;
+  answered: number;
+  options: { option: string; count: number }[];
 };
 
 export type Analysis = {
@@ -100,6 +113,19 @@ function agreementOf(values: string[]): { agreement: Agreement; leading: string[
   return { agreement, leading, top: leading[0] };
 }
 
+// Chosen answers with how many members chose each (unchosen ones are left out).
+// Ordered questions keep the question's own order (e.g. shortest to longest);
+// otherwise the most-chosen comes first.
+function tallyOf(values: string[], optionOrder: string[], keepOrder: boolean, label?: string): Tally {
+  const counts = new Map<string, number>();
+  for (const v of values) counts.set(v, (counts.get(v) ?? 0) + 1);
+  const options = optionOrder
+    .filter((o) => counts.has(o))
+    .map((option) => ({ option, count: counts.get(option)! }));
+  if (!keepOrder) options.sort((a, b) => b.count - a.count); // stable: ties keep question order
+  return { label, answered: values.length, options };
+}
+
 function quoted(items: string[]) {
   return items.map((i) => `“${i}”`).join(", ");
 }
@@ -107,8 +133,9 @@ function quoted(items: string[]) {
 function describeSingle(q: Extract<Question, { type: "single" }>, values: string[]): Finding {
   const base = { questionId: q.id, prompt: q.prompt };
   const { agreement, top } = agreementOf(values);
+  const tally = tallyOf(values, q.options, Boolean(q.ordered));
   if (agreement === "not_enough_answers") {
-    return { ...base, agreement, summary: "Not enough answers yet to compare." };
+    return { ...base, agreement, summary: "Not enough answers yet to compare.", tally };
   }
 
   const chosen = q.options.filter((o) => values.includes(o)); // in the question's own order
@@ -126,7 +153,7 @@ function describeSingle(q: Extract<Question, { type: "single" }>, values: string
         : spread === "wide"
           ? "Answers are far apart."
           : "Answers are close together.";
-    return { ...base, agreement, spread, summary };
+    return { ...base, agreement, spread, summary, tally };
   }
 
   let summary: string;
@@ -140,7 +167,7 @@ function describeSingle(q: Extract<Question, { type: "single" }>, values: string
   } else {
     summary = `The group is split between ${quoted(chosen)}.`;
   }
-  return { ...base, agreement, spread, summary };
+  return { ...base, agreement, spread, summary, tally };
 }
 
 function describeRank(q: Extract<Question, { type: "rank" }>, orders: string[][]): Finding {
@@ -149,8 +176,9 @@ function describeRank(q: Extract<Question, { type: "rank" }>, orders: string[][]
   const lasts = orders.map((o) => o[o.length - 1]);
   const first = agreementOf(firsts);
   const last = agreementOf(lasts);
+  const tally = tallyOf(firsts, q.items, false, "Ranked first");
   if (first.agreement === "not_enough_answers") {
-    return { ...base, agreement: first.agreement, summary: "Not enough answers yet to compare." };
+    return { ...base, agreement: first.agreement, summary: "Not enough answers yet to compare.", tally };
   }
 
   const firstText =
@@ -165,7 +193,7 @@ function describeRank(q: Extract<Question, { type: "rank" }>, orders: string[][]
       : last.agreement === "mostly_aligned"
         ? ` Most of the group ranks ${quoted([last.top])} last.`
         : "";
-  return { ...base, agreement: first.agreement, summary: firstText + lastText };
+  return { ...base, agreement: first.agreement, summary: firstText + lastText, tally };
 }
 
 function describeMulti(q: Extract<Question, { type: "multi" }>, answers: MultiAnswer[]): Finding | undefined {
@@ -183,13 +211,19 @@ function describeMulti(q: Extract<Question, { type: "multi" }>, answers: MultiAn
   // Nobody selected anything (and no write-in): nobody addressed this question.
   if (all.length === 0 && some.length === 0 && !answers.some((a) => a.other?.trim())) return undefined;
 
+  const picked = answers.flatMap((a) => a.selected.filter((o) => q.options.includes(o)));
+  const tally = tallyOf(picked, q.options, false, "Selected");
+  const writeIns = answers.filter((a) => a.other?.trim()).length;
+  if (writeIns) tally.options.push({ option: "Other (written in)", count: writeIns });
+  tally.answered = answers.length;
+
   const parts: string[] = [];
   if (all.length) parts.push(`Everyone selected ${quoted(all)}.`);
   if (some.length) parts.push(`Some selected ${quoted(some)}.`);
   if (none.length) parts.push(`Nobody selected ${quoted(none)}.`);
   const agreement: Agreement =
     n < 2 ? "not_enough_answers" : some.length === 0 ? "unanimous" : all.length > 0 ? "mostly_aligned" : "split";
-  return { ...base, agreement, summary: parts.join(" ") || "Only write-in answers were given." };
+  return { ...base, agreement, summary: parts.join(" ") || "Only write-in answers were given.", tally };
 }
 
 function shuffle<T>(items: T[], rng: Rng): T[] {

@@ -108,6 +108,15 @@ describe("generateAgenda", () => {
     expect(sent).toContain("Local jobs matter most to me"); // free text is sent, without names
   });
 
+  it("never sends the tallies or any counts to the AI", async () => {
+    const withTally = dummyAnalysis();
+    expect(withTally.findings.every((f) => f.tally)).toBe(true); // they exist in the analysis...
+    const { create, client } = fakeClient(reply(JSON.stringify(goodAgenda)));
+    await generateAgenda(withTally, NAMES, { client });
+    const sent = JSON.stringify(create.mock.calls[0][0].messages);
+    expect(sent).not.toMatch(/tally|"count"|\d+ of \d+/); // ...but never go to the AI
+  });
+
   it("explains the endpoint's bare-string refusal instead of crashing mysteriously", async () => {
     const { client } = fakeClient("Model not allowed");
     await expect(generateAgenda(analysis, NAMES, { client })).rejects.toThrow(/Model not allowed/);
