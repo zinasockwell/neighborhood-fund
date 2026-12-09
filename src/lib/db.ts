@@ -36,6 +36,27 @@ export function ensureSchema() {
           model        text NOT NULL,
           result       jsonb NOT NULL
         )`,
+      // Every save of the charter is a new row, so nothing is ever lost.
+      sql`
+        CREATE TABLE IF NOT EXISTS charters (
+          id         bigserial PRIMARY KEY,
+          created_at timestamptz NOT NULL DEFAULT now(),
+          created_by text NOT NULL,
+          content    jsonb NOT NULL
+        )`,
+      // Rubric versions. At most one is active: the one used to score deals.
+      sql`
+        CREATE TABLE IF NOT EXISTS rubrics (
+          id         bigserial PRIMARY KEY,
+          created_at timestamptz NOT NULL DEFAULT now(),
+          created_by text NOT NULL,
+          charter_id bigint NOT NULL,
+          source     text NOT NULL,
+          feedback   text,
+          model      text,
+          is_active  boolean NOT NULL DEFAULT false,
+          content    jsonb NOT NULL
+        )`,
     ]);
   })().catch((e) => {
     ready = undefined;

@@ -58,3 +58,24 @@ saving and privacy in the database, and the form's save action. The database
 tests use clearly fake member ids (`__test_db_...`, `__test_action_...`) that are deleted afterward,
 and are skipped if `DATABASE_URL` isn't available (pull it with
 `npx vercel env pull .env.development.local`).
+
+## How the charter and rubric work
+
+`/charter` has three tabs.
+
+1. **Charter.** After the in-person meeting, the group records its mission,
+   thesis, ground rules and risk tolerance, plus one decision box per item on
+   the meeting agenda. Every save is a new version (who and when); nothing is
+   overwritten.
+2. **Scoring rubric.** The AI drafts hard screens, weighted criteria (with what
+   a low, middle and high score looks like) and founder questions from the
+   latest charter (`src/lib/rubric-ai.ts`). Checks in code (`src/lib/rubric.ts`):
+   every item must quote a passage of the charter word for word, or it is
+   dropped, and weights are rescaled to add up to 100. The group can edit by
+   hand or ask the AI to revise with feedback; each save is a new version, and
+   one version is marked **active** (the one used to score deals).
+3. **Deal structures.** A hand-written reference list in
+   `src/config/structures.ts` (revenue share, term loan, SAFE, convertible
+   note, preferred and common equity, hybrids). Not AI-generated and not legal
+   advice: check it against real offering documents.
+

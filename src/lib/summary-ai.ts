@@ -1,5 +1,5 @@
-import OpenAI from "openai";
 import { z } from "zod";
+import { completeJson, DEFAULT_MODEL, makeClient, type ChatClient } from "@/lib/ai";
 import { QUESTIONS } from "@/config/questions";
 import type { Analysis } from "@/lib/analysis";
 
@@ -30,7 +30,7 @@ const RESPONSE_FORMAT = {
   type: "json_schema" as const,
   json_schema: {
     name: "meeting_agenda",
-    strict: true,
+    strict: true as const,
     schema: {
       type: "object",
       additionalProperties: false,
@@ -65,8 +65,8 @@ const RESPONSE_FORMAT = {
   },
 };
 
-// The course endpoint only allows this model (others return "Model not allowed").
-export const DEFAULT_MODEL = "gpt-4o-mini";
+// Re-exported so existing imports keep working.
+export { DEFAULT_MODEL, makeClient };
 
 const SYSTEM_PROMPT = `You help a small group of friends prepare an in-person discussion before they start investing in local small businesses. Each friend will invest individually through a registered funding portal; the group researches and discusses together. They each answered the same questionnaire privately. You receive a plain-language comparison of their answers, plus their free-text comments in random order.
 
@@ -153,52 +153,18 @@ function escapeRegex(s: string) {
   return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
-export function makeClient() {
-  return new OpenAI({
-    apiKey: process.env.OPENAI_API_KEY,
-    baseURL: process.env.OPENAI_BASE_URL || undefined,
-    timeout: 60_000,
-    maxRetries: 1,
-  });
-}
-
-type ChatClient = Pick<OpenAI, "chat">;
-
 export async function generateAgenda(
   analysis: Analysis,
   memberNames: string[],
   opts: { client?: ChatClient; model?: string } = {},
 ): Promise<CleanedAgenda & { model: string }> {
-  const client = opts.client ?? makeClient();
-  const model = opts.model ?? process.env.OPENAI_MODEL ?? DEFAULT_MODEL;
-
-  const completion = await client.chat.completions.create({
-    model,
-    temperature: 0.3,
-    max_tokens: 2000,
-    response_format: RESPONSE_FORMAT,
-    messages: [
-      { role: "system", content: SYSTEM_PROMPT },
-      { role: "user", content: buildUserMessage(analysis) },
-    ],
+  const { data, model } = await completeJson({
+    client: opts.client,
+    model: opts.model,
+    system: SYSTEM_PROMPT,
+    user: buildUserMessage(analysis),
+    format: RESPONSE_FORMAT,
+    schema: AgendaSchema,
   });
-
-  // The course endpoint answers a disallowed model with a bare string, not an error.
-  const content = (completion as { choices?: { message?: { content?: string | null } }[] })?.choices?.[0]
-    ?.message?.content;
-  if (typeof content !== "string") {
-    throw new Error(
-      typeof completion === "string"
-        ? `The AI endpoint refused the request: ${completion}`
-        : "The AI endpoint returned an unexpected response.",
-    );
-  }
-
-  let parsed: Agenda;
-  try {
-    parsed = AgendaSchema.parse(JSON.parse(content));
-  } catch {
-    throw new Error("The AI's answer wasn't in the expected format.");
-  }
-  return { ...cleanAgenda(parsed, analysis, memberNames), model };
+  return { ...cleanAgenda(data, analysis, memberNames), model };
 }
