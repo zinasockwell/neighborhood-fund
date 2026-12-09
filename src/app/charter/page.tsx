@@ -4,7 +4,7 @@ import { Suspense } from "react";
 import { MEMBERS } from "@/config/members";
 import { emptyCharter } from "@/lib/charter";
 import { getCharter, getLatestCharter, listCharterVersions } from "@/lib/charters";
-import { getLatestSummary } from "@/lib/summaries";
+import { agendaItems, getLatestSummary } from "@/lib/summaries";
 import { CharterForm } from "./charter-form";
 
 export default function CharterPage({ searchParams }: PageProps<"/charter">) {
@@ -29,7 +29,7 @@ async function Charter({ searchParams }: { searchParams: PageProps<"/charter">["
   const initial = shown?.content ?? emptyCharter();
 
   // Decision boxes: the meeting agenda items, plus any decisions already recorded.
-  const fromAgenda = (summary?.result.agenda.agenda ?? []).map((a) => ({ title: a.title, question: a.question, decision: "" }));
+  const fromAgenda = (summary ? agendaItems(summary.result.agenda.agenda) : []).map((a) => ({ title: a.title, question: a.question, decision: "" }));
   const decisions = initial.decisions.length
     ? [
         ...initial.decisions,
