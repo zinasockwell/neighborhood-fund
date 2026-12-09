@@ -4,7 +4,17 @@
 
 export type Question =
   | { id: string; type: "rank"; prompt: string; help?: string; items: string[] }
-  | { id: string; type: "single"; prompt: string; help?: string; options: string[] }
+  | {
+      id: string;
+      type: "single";
+      prompt: string;
+      help?: string;
+      options: string[];
+      // Options run from "least" to "most", so we can say how far apart answers are.
+      ordered?: boolean;
+      // About money: the summary describes closeness in words and never names options.
+      sensitive?: boolean;
+    }
   | {
       id: string;
       type: "multi";
@@ -26,6 +36,7 @@ export const QUESTIONS: Question[] = [
   {
     id: "experience",
     type: "single",
+    ordered: true,
     prompt: "How much investing experience do you have?",
     options: [
       "None",
@@ -37,18 +48,23 @@ export const QUESTIONS: Question[] = [
   {
     id: "annual_amount",
     type: "single",
+    ordered: true,
+    sensitive: true,
     prompt: "How much do you expect to invest in total per year?",
     options: ["$0–500", "$500–2K", "$2K–5K", "$5K+"],
   },
   {
     id: "per_deal",
     type: "single",
+    ordered: true,
+    sensitive: true,
     prompt: "How much per deal?",
     options: ["$100–250", "$250–1K", "$1K+"],
   },
   {
     id: "loss_reaction",
     type: "single",
+    ordered: true,
     prompt: "If a business failed and you lost your whole investment, how would you feel?",
     options: [
       "Expected, it's part of this",
@@ -60,24 +76,28 @@ export const QUESTIONS: Question[] = [
   {
     id: "horizon",
     type: "single",
+    ordered: true,
     prompt: "How long can your money be tied up?",
     options: ["Under 2 years", "2–5 years", "5+ years"],
   },
   {
     id: "return_target",
     type: "single",
+    ordered: true,
     prompt: "What return would make a deal worth it to you?",
     options: ["Getting my money back", "Beating a savings account", "1.5×", "2× or more"],
   },
   {
     id: "stage",
     type: "single",
+    ordered: true,
     prompt: "What stage of business are you comfortable with?",
     options: ["Pre-revenue startup", "Has revenue but not profitable", "Profitable 3+ years"],
   },
   {
     id: "local",
     type: "single",
+    ordered: true,
     prompt: "What counts as “local”?",
     options: ["Walking distance", "Our neighborhood", "Our borough", "Anywhere in NYC"],
   },

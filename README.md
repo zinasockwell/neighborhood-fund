@@ -25,8 +25,27 @@ Create `.env.local` (never committed) with:
 
 ```
 APP_PASSCODE=...      # shared passcode for the group
-OPENAI_API_KEY=...    # added when the AI steps are wired up
+OPENAI_API_KEY=...    # the course's CBS AI key
+OPENAI_BASE_URL=https://cbsai.business.columbia.edu/api/v1
 ```
+
+`DATABASE_URL` (Neon) comes from `npx vercel env pull .env.development.local`.
+The course endpoint only allows the model `gpt-4o-mini` (anything else returns
+"Model not allowed"); override with `OPENAI_MODEL` if that changes.
+
+## How the group summary works
+
+`/questionnaire/summary` appears once every member has answered.
+
+1. **Plain code compares the answers** (`src/lib/analysis.ts`) and describes each
+   question in words only (unanimous, mostly aligned, split, how far apart). No
+   counts, no names; money questions never name an amount.
+2. **The AI drafts a meeting agenda** (`src/lib/summary-ai.ts`) from that
+   comparison plus the free-text answers in random order, with names removed.
+3. **Its answer is checked in code** before anyone sees it: quotes must appear
+   word-for-word in a member's answer, and anything naming a member or counting
+   people is dropped.
+4. The result is saved; the page warns if someone changes an answer afterward.
 
 ## Tests
 
