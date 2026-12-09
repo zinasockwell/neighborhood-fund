@@ -17,7 +17,7 @@ function find(analysis: ReturnType<typeof analyze>, id: string): Finding {
 const same = (n: number, overrides: Record<string, string | string[]>) =>
   Array.from({ length: n }, () => member(overrides));
 
-describe("single-choice questions (words only)", () => {
+describe("single-choice questions (the words-only sentences the AI sees)", () => {
   it("unanimous: everyone chose the same option", () => {
     const f = find(analyze(same(4, { local: "Our neighborhood" })), "local");
     expect(f.agreement).toBe("unanimous");
@@ -58,7 +58,7 @@ describe("single-choice questions (words only)", () => {
   });
 });
 
-describe("money questions never reveal anyone's budget", () => {
+describe("money questions: the AI-facing sentence never names an amount", () => {
   it("describes closeness without naming any amount", () => {
     const answers = [member({ annual_amount: "$0–500" }), member({ annual_amount: "$5K+" })];
     const f = find(analyze(answers), "annual_amount");
@@ -153,11 +153,83 @@ describe("free-text snippets", () => {
   });
 });
 
-describe("no counts in anything the group sees", () => {
+describe("no counts in the sentences the AI is given", () => {
   it("never says how many people chose what", () => {
     const answers = [member({}, 0), member({}, 1), member({}, 2), member({}, 3)];
     const text = analyze(answers).findings.map((f) => f.summary).join(" ");
     expect(text).not.toMatch(/\b(\d+|one|two|three|four)\s+(of|members?|people|person)\b/i);
+  });
+});
+
+describe("tallies (what the group sees: chosen answers and how many chose each)", () => {
+  it("counts each chosen answer and leaves out answers nobody chose", () => {
+    const answers = [
+      member({ decision_process: "Majority" }),
+      member({ decision_process: "Majority" }),
+      member({ decision_process: "Majority" }),
+      member({ decision_process: "Consensus" }),
+    ];
+    const t = find(analyze(answers), "decision_process").tally!;
+    expect(t.answered).toBe(4);
+    expect(t.options).toEqual([
+      { option: "Majority", count: 3 },
+      { option: "Consensus", count: 1 },
+    ]);
+  });
+
+  it("keeps the question's own order for ordered questions (shortest to longest)", () => {
+    const answers = [
+      member({ horizon: "5+ years" }),
+      member({ horizon: "5+ years" }),
+      member({ horizon: "Under 2 years" }),
+    ];
+    const t = find(analyze(answers), "horizon").tally!;
+    expect(t.options.map((o) => o.option)).toEqual(["Under 2 years", "5+ years"]);
+    expect(t.options.map((o) => o.count)).toEqual([1, 2]);
+  });
+
+  it("counts money answers too", () => {
+    const answers = [member({ annual_amount: "$0–500" }), member({ annual_amount: "$5K+" }), member({ annual_amount: "$5K+" })];
+    const t = find(analyze(answers), "annual_amount").tally!;
+    expect(t.options).toEqual([
+      { option: "$0–500", count: 1 }, // ordered question: lowest to highest
+      { option: "$5K+", count: 2 },
+    ]);
+  });
+
+  it("every count adds up to the number of people who answered", () => {
+    const answers = [member({}, 0), member({}, 1), member({}, 2), member({}, 3)];
+    for (const f of analyze(answers).findings) {
+      if (f.tally?.label === "Selected") continue; // multi-select: people can pick several
+      const total = f.tally!.options.reduce((a, o) => a + o.count, 0);
+      expect(total, f.questionId).toBe(f.tally!.answered);
+    }
+  });
+
+  it("goals: counts who ranked each goal first", () => {
+    const f = find(analyze(same(4, {})), "goals");
+    expect(f.tally!.label).toBe("Ranked first");
+    expect(f.tally!.options.reduce((a, o) => a + o.count, 0)).toBe(4);
+  });
+
+  it("multi-select: counts members who selected each option, plus written-in answers", () => {
+    const answers = [
+      member({ sectors: ["Food & drink", "Retail"], sectors__other: "Bookshops" }),
+      member({ sectors: ["Food & drink"], sectors__other: "" }),
+    ];
+    const t = find(analyze(answers), "sectors").tally!;
+    expect(t.answered).toBe(2);
+    expect(t.options).toEqual([
+      { option: "Food & drink", count: 2 },
+      { option: "Retail", count: 1 },
+      { option: "Other (written in)", count: 1 },
+    ]);
+  });
+
+  it("shows what has been answered even before there is enough to compare", () => {
+    const f = find(analyze([member({ local: "Our neighborhood" })]), "local");
+    expect(f.agreement).toBe("not_enough_answers");
+    expect(f.tally).toEqual({ label: undefined, answered: 1, options: [{ option: "Our neighborhood", count: 1 }] });
   });
 });
 

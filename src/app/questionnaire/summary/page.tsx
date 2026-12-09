@@ -2,7 +2,7 @@ import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { MEMBERS } from "@/config/members";
-import { answersFingerprint, type Agreement } from "@/lib/analysis";
+import { analyze, answersFingerprint, type Agreement, type Tally } from "@/lib/analysis";
 import { getAllAnswers } from "@/lib/questionnaire";
 import { agendaItems, getLatestSummary } from "@/lib/summaries";
 import { GenerateButton } from "./generate-button";
@@ -38,9 +38,11 @@ async function Summary() {
   const waiting = MEMBERS.filter((m) => !byMember[m.id]);
   const everyoneAnswered = waiting.length === 0;
 
-  const current = everyoneAnswered
-    ? answersFingerprint(Object.fromEntries(MEMBERS.map((m) => [m.id, byMember[m.id]])))
-    : undefined;
+  const answers = everyoneAnswered ? Object.fromEntries(MEMBERS.map((m) => [m.id, byMember[m.id]])) : undefined;
+  const current = answers ? answersFingerprint(answers) : undefined;
+  // The comparison is exact and free, so show it fresh from the current answers
+  // whenever everyone has answered. The saved summary supplies the agenda.
+  const live = answers ? analyze(Object.values(answers)) : undefined;
   const stale = latest && current && latest.fingerprint !== current;
   const result = latest?.result;
   const who = MEMBERS.find((m) => m.id === latest?.createdBy)?.name ?? "someone";
@@ -93,7 +95,7 @@ async function Summary() {
             <h2 className="text-xl font-semibold">Where we agree and differ</h2>
             <div className="mt-4 space-y-6">
               {GROUPS.map((g) => {
-                const items = result.findings.filter((f) => f.agreement === g.agreement);
+                const items = (live?.findings ?? result.findings).filter((f) => f.agreement === g.agreement);
                 if (!items.length) return null;
                 return (
                   <div key={g.agreement}>
@@ -102,20 +104,20 @@ async function Summary() {
                       {items.map((f) => (
                         <li key={f.questionId} className={`rounded-lg border p-4 ${g.tone}`}>
                           <p className="font-medium">{f.prompt}</p>
-                          <p className="mt-1 text-stone-700">{f.summary}</p>
+                          {f.tally ? <TallyList tally={f.tally} /> : <p className="mt-1 text-stone-700">{f.summary}</p>}
                         </li>
                       ))}
                     </ul>
                   </div>
                 );
               })}
-              {result.unaddressed.length > 0 && (
+              {(live?.unaddressed ?? result.unaddressed).length > 0 && (
                 <div>
                   <h3 className="mb-2 text-sm font-medium uppercase tracking-wide text-stone-500">
                     Nobody addressed
                   </h3>
                   <ul className="list-disc pl-5">
-                    {result.unaddressed.map((q) => (
+                    {(live?.unaddressed ?? result.unaddressed).map((q) => (
                       <li key={q}>{q}</li>
                     ))}
                   </ul>
@@ -148,6 +150,33 @@ async function Summary() {
           )}
         </>
       )}
+    </div>
+  );
+}
+
+// The answers that were chosen, and how many members chose each.
+function TallyList({ tally }: { tally: Tally }) {
+  return (
+    <div className="mt-2">
+      {tally.label && <p className="text-xs font-medium uppercase tracking-wide text-stone-500">{tally.label}</p>}
+      <ul className="mt-1 space-y-1.5">
+        {tally.options.map((o) => (
+          <li key={o.option} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3">
+            <div>
+              <p className="text-stone-800">{o.option}</p>
+              <div className="mt-1 h-1.5 rounded-full bg-stone-200">
+                <div
+                  className="h-1.5 rounded-full bg-emerald-700"
+                  style={{ width: `${(o.count / Math.max(tally.answered, 1)) * 100}%` }}
+                />
+              </div>
+            </div>
+            <span className="whitespace-nowrap text-sm text-stone-600">
+              {o.count} of {tally.answered}
+            </span>
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }
