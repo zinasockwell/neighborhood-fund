@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { Suspense } from "react";
+import { getCurrentMember } from "@/lib/member";
 
 export const SECTIONS = [
   { href: "/questionnaire", label: "Questionnaire", phase: "Setup", step: 1 },
@@ -19,7 +21,24 @@ export function Nav() {
             {s.label}
           </Link>
         ))}
+        <Suspense>
+          <CurrentMember />
+        </Suspense>
       </nav>
     </header>
+  );
+}
+
+async function CurrentMember() {
+  const member = await getCurrentMember();
+  if (!member) return null;
+  return (
+    <p className="ml-auto text-sm text-stone-500">
+      Signed in as <span className="font-medium text-stone-800">{member.name}</span>
+      {" · "}
+      <Link href="/who" className="text-emerald-800 hover:underline">
+        Switch
+      </Link>
+    </p>
   );
 }

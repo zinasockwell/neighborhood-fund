@@ -4,6 +4,10 @@
 
 export const SESSION_COOKIE = "nf_session";
 
+// Which member is using this browser (option A: chosen from a list, not
+// verified). Holds the member's id from src/config/members.ts.
+export const MEMBER_COOKIE = "nf_member";
+
 export async function sessionToken(passcode: string): Promise<string> {
   const data = new TextEncoder().encode(`neighborhood-fund:${passcode}`);
   const digest = await crypto.subtle.digest("SHA-256", data);
