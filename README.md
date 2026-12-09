@@ -36,6 +36,6 @@ npm test
 
 Runs the questionnaire tests with generated dummy answers: validation rules,
 saving and privacy in the database, and the form's save action. The database
-tests use clearly fake member ids (`__test_...__`) that are deleted afterward,
+tests use clearly fake member ids (`__test_db_...`, `__test_action_...`) that are deleted afterward,
 and are skipped if `DATABASE_URL` isn't available (pull it with
 `npx vercel env pull .env.development.local`).
