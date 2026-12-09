@@ -22,3 +22,11 @@ export async function submittedMemberIds(): Promise<Set<string>> {
   const rows = await db()`SELECT member_id FROM questionnaire_responses`;
   return new Set(rows.map((r) => String(r.member_id)));
 }
+
+// Everyone's answers, keyed by member id. Server-only: used to compare answers
+// for the group summary. Never send this to the browser; answers are private.
+export async function getAllAnswers(): Promise<Record<string, Answers>> {
+  await ensureSchema();
+  const rows = await db()`SELECT member_id, answers FROM questionnaire_responses`;
+  return Object.fromEntries(rows.map((r) => [String(r.member_id), r.answers as Answers]));
+}

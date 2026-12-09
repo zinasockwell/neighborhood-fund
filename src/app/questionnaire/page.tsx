@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { Suspense } from "react";
 import { MEMBERS } from "@/config/members";
 import { QUESTIONS } from "@/config/questions";
@@ -40,6 +41,11 @@ async function Questionnaire() {
           </span>
         ))}
       </div>
+      <p className="mt-6">
+        <Link href="/questionnaire/summary" className="font-medium text-emerald-800 hover:underline">
+          See the group summary & meeting agenda →
+        </Link>
+      </p>
       <div className="mt-8">
         <QuestionnaireForm questions={QUESTIONS} initial={initial} />
       </div>
