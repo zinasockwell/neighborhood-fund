@@ -5,14 +5,17 @@ import { getAnswers, saveAnswers, submittedMemberIds } from "@/lib/questionnaire
 import { dummyForm } from "./helpers/dummy";
 
 // These tests write to the real Neon database, using clearly fake member ids
-// ("__test_...__") that are deleted before and after. They never touch real
+// ("__test_db_...") that are deleted before and after. Each test file uses its
+// own prefix because Vitest runs files in parallel; a shared cleanup pattern
+// would delete another file's test rows mid-run. They never touch real
 // members' answers. Skipped when DATABASE_URL isn't available.
 const hasDb = Boolean(process.env.DATABASE_URL);
-const A = "__test_a__";
-const B = "__test_b__";
+const PREFIX = "__test_db_";
+const A = `${PREFIX}a__`;
+const B = `${PREFIX}b__`;
 
 async function cleanUp() {
-  await db()`DELETE FROM questionnaire_responses WHERE member_id LIKE '\_\_test\_%'`;
+  await db()`DELETE FROM questionnaire_responses WHERE starts_with(member_id, ${PREFIX})`;
 }
 
 describe.skipIf(!hasDb)("questionnaire storage (Neon)", () => {
@@ -49,7 +52,7 @@ describe.skipIf(!hasDb)("questionnaire storage (Neon)", () => {
   });
 
   it("returns nothing for a member who hasn't answered", async () => {
-    expect(await getAnswers("__test_nobody__")).toBeUndefined();
+    expect(await getAnswers(`${PREFIX}nobody__`)).toBeUndefined();
   });
 
   it("lists who has answered, without exposing answers", async () => {
@@ -58,7 +61,7 @@ describe.skipIf(!hasDb)("questionnaire storage (Neon)", () => {
     const ids = await submittedMemberIds();
     expect(ids.has(A)).toBe(true);
     expect(ids.has(B)).toBe(true);
-    expect(ids.has("__test_nobody__")).toBe(false);
+    expect(ids.has(`${PREFIX}nobody__`)).toBe(false);
     expect(ids).toBeInstanceOf(Set); // ids only, never answer contents
   });
 });

@@ -12,11 +12,12 @@ vi.mock("next/cache", () => ({ revalidatePath: () => {} }));
 import { submitQuestionnaire } from "@/app/questionnaire/actions";
 
 const hasDb = Boolean(process.env.DATABASE_URL);
-const ME = { id: "__test_me__", name: "Test Me" };
-const OTHER = "__test_other__";
+const PREFIX = "__test_action_"; // own prefix: Vitest runs files in parallel
+const ME = { id: `${PREFIX}me__`, name: "Test Me" };
+const OTHER = `${PREFIX}other__`;
 
 async function cleanUp() {
-  await db()`DELETE FROM questionnaire_responses WHERE member_id LIKE '\_\_test\_%'`;
+  await db()`DELETE FROM questionnaire_responses WHERE starts_with(member_id, ${PREFIX})`;
 }
 
 describe("submitQuestionnaire (the form's save action)", () => {
