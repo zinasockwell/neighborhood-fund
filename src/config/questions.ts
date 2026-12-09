@@ -24,6 +24,17 @@ export const QUESTIONS: Question[] = [
     items: ["Financial return", "Community impact", "Learning how to invest"],
   },
   {
+    id: "experience",
+    type: "single",
+    prompt: "How much investing experience do you have?",
+    options: [
+      "None",
+      "Some, like a retirement account",
+      "Active investor",
+      "Have invested in private companies",
+    ],
+  },
+  {
     id: "annual_amount",
     type: "single",
     prompt: "How much do you expect to invest in total per year?",
