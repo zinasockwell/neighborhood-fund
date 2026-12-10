@@ -3,6 +3,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 vi.mock("server-only", () => ({}));
 
 import { readFileSync } from "node:fs";
+import { listAnalyses, saveAnalysis } from "@/lib/analyses";
 import { db, ensureSchema } from "@/lib/db";
 import { getDeal, getDocuments, saveDeal, saveDocument } from "@/lib/deals";
 import { parseFormC } from "@/lib/formc";
@@ -35,5 +36,13 @@ describe.skipIf(!process.env.DATABASE_URL)("deals in the database", () => {
     const docs = await getDocuments(id);
     expect(docs.map((d) => d.name)).toEqual(["document_2.pdf", "document_10.pdf"]);
     expect(docs[0].pages.map((p) => p.text)).toEqual(["one", "two"]);
+  });
+
+  it("keeps every scoring run, newest first", async () => {
+    const id = await saveDeal("tester", facts);
+    const run = { rubricId: null, pagesTotal: 2, screens: [], criteria: [], droppedQuotes: 0 };
+    await saveAnalysis(id, "tester", "m", run);
+    await saveAnalysis(id, "tester", "m", { ...run, droppedQuotes: 1 });
+    expect((await listAnalyses(id)).map((r) => r.content.droppedQuotes)).toEqual([1, 0]);
   });
 });

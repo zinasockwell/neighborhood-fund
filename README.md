@@ -96,3 +96,15 @@ that don't send a contact email, so we upload by hand instead.
 - Tesseract downloads its engine and English data from the jsDelivr CDN.
 - Recognized text can contain mistakes (a dropped decimal point, for example),
   so check important numbers against the PDF.
+
+### Scoring
+
+"Score this deal" uses the active rubric (else the newest draft, else a clearly
+labelled placeholder). Each must-have and criterion is a separate AI call that
+reads the cover form and the pages a keyword ranking picks, up to about 36,000
+characters. Code checks that every quote is on the page cited, withholds the
+score if none is, and computes the weighted total. Every run is saved.
+
+Known limits: the check does not judge the AI's reasoning, a quote can repeat a
+text-recognition mistake (on our test filing "7.9%" was once read as "79%"), and
+a page the keyword ranking skips is never seen.
