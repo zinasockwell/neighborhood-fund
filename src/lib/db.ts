@@ -84,6 +84,16 @@ export function ensureSchema() {
           model      text NOT NULL,
           content    jsonb NOT NULL
         )`,
+      // Alternative structures and founder questions, every run kept.
+      sql`
+        CREATE TABLE IF NOT EXISTS deal_ideas (
+          id         bigserial PRIMARY KEY,
+          deal_id    bigint NOT NULL REFERENCES deals(id) ON DELETE CASCADE,
+          created_at timestamptz NOT NULL DEFAULT now(),
+          created_by text NOT NULL,
+          model      text NOT NULL,
+          content    jsonb NOT NULL
+        )`,
     ]);
   })().catch((e) => {
     ready = undefined;
