@@ -57,6 +57,23 @@ export function ensureSchema() {
           is_active  boolean NOT NULL DEFAULT false,
           content    jsonb NOT NULL
         )`,
+      // One row per company; facts come from its Form C cover file.
+      sql`
+        CREATE TABLE IF NOT EXISTS deals (
+          id         bigserial PRIMARY KEY,
+          created_at timestamptz NOT NULL DEFAULT now(),
+          created_by text NOT NULL,
+          cik        text NOT NULL UNIQUE,
+          facts      jsonb NOT NULL
+        )`,
+      // The words of each uploaded PDF, page by page, so findings can cite pages.
+      sql`
+        CREATE TABLE IF NOT EXISTS deal_documents (
+          deal_id bigint NOT NULL REFERENCES deals(id) ON DELETE CASCADE,
+          name    text NOT NULL,
+          pages   jsonb NOT NULL,
+          PRIMARY KEY (deal_id, name)
+        )`,
     ]);
   })().catch((e) => {
     ready = undefined;

@@ -82,3 +82,17 @@ and are skipped if `DATABASE_URL` isn't available (pull it with
    note, preferred and common equity, hybrids). Not AI-generated and not legal
    advice: check it against real offering documents.
 
+
+## Deals (step 3)
+
+Download `primary_doc.xml` (the cover form) and the PDFs from a Form C filing
+page on EDGAR, then add them on the Deals page. SEC blocks automated downloads
+that don't send a contact email, so we upload by hand instead.
+
+- Offering terms and financials are read from the XML by code, without AI.
+- PDF text is read in the browser (pdf.js). Pages that are pictures are read
+  with Tesseract text recognition, about 4 seconds a page. The PDF itself is not
+  uploaded; only its words are saved.
+- Tesseract downloads its engine and English data from the jsDelivr CDN.
+- Recognized text can contain mistakes (a dropped decimal point, for example),
+  so check important numbers against the PDF.
