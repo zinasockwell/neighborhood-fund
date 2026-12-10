@@ -2,10 +2,13 @@
 
 import { revalidatePath } from "next/cache";
 import { PLACEHOLDER_RUBRIC } from "@/config/placeholder-rubric";
-import { saveAnalysis } from "@/lib/analyses";
+import { listAnalyses, saveAnalysis, saveIdeas } from "@/lib/analyses";
+import { charterText } from "@/lib/charter";
+import { getLatestCharter } from "@/lib/charters";
 import { DocumentSchema, type DealDocument } from "@/lib/deal-pages";
 import { getDeal, getDocuments, saveDeal, saveDocument } from "@/lib/deals";
 import { parseFormC, type FormC } from "@/lib/formc";
+import { generateIdeas } from "@/lib/ideas-ai";
 import { getCurrentMember } from "@/lib/member";
 import { rubricForScoring } from "@/lib/rubric-choice";
 import { sourcesFor } from "@/lib/score";
@@ -77,6 +80,34 @@ export async function runScoring(_prev: ScoreState, form: FormData): Promise<Sco
   } catch (e) {
     console.error(e);
     return { error: "Scoring didn't finish, so nothing was saved. Please try again." };
+  }
+  revalidatePath(`/deals/${dealId}`);
+  return {};
+}
+
+export async function runIdeas(_prev: ScoreState, form: FormData): Promise<ScoreState> {
+  const member = await getCurrentMember();
+  if (!member) return { error: "Pick your name first." };
+  const dealId = Number(form.get("dealId"));
+  if (!Number.isInteger(dealId) || dealId < 1) return { error: "That deal no longer exists." };
+
+  try {
+    const deal = await getDeal(dealId);
+    if (!deal) return { error: "That deal no longer exists." };
+    const documents = await getDocuments(dealId);
+    if (!documents.length) return { error: "Add the filing's PDFs first." };
+
+    const [charter, runs] = await Promise.all([getLatestCharter(), listAnalyses(dealId)]);
+    const { model, ...ideas } = await generateIdeas({
+      securityType: deal.facts.securityType,
+      sources: sourcesFor(deal.facts, documents),
+      charter: charter && charterText(charter.content),
+      criteria: runs[0]?.content.criteria,
+    });
+    await saveIdeas(dealId, member.id, model, ideas);
+  } catch (e) {
+    console.error(e);
+    return { error: "That didn't finish, so nothing was saved. Please try again." };
   }
   revalidatePath(`/deals/${dealId}`);
   return {};

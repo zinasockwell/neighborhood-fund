@@ -108,3 +108,11 @@ score if none is, and computes the weighted total. Every run is saved.
 Known limits: the check does not judge the AI's reasoning, a quote can repeat a
 text-recognition mistake (on our test filing "7.9%" was once read as "79%"), and
 a page the keyword ranking skips is never seen.
+
+### Other structures and founder questions
+
+Standard questions come from code (our structures list, the rubric, and any
+criterion that couldn't be scored). One AI call suggests other structures and
+filing-specific questions. Code removes any that don't quote the documents, use
+a figure not found in them, or repeat the offer. It doesn't judge whether an
+idea is sensible or legal.

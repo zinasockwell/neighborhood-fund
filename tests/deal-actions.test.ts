@@ -10,15 +10,21 @@ const mocks = vi.hoisted(() => ({
   saveAnalysis: vi.fn(),
   rubric: vi.fn(),
   score: vi.fn(),
+  saveIdeas: vi.fn(),
+  ideas: vi.fn(),
+  runs: vi.fn(),
+  charter: vi.fn(),
 }));
 vi.mock("@/lib/member", () => ({ getCurrentMember: mocks.member }));
 vi.mock("@/lib/deals", () => ({ saveDeal: mocks.saveDeal, getDeal: mocks.getDeal, saveDocument: mocks.saveDocument, getDocuments: mocks.getDocuments }));
-vi.mock("@/lib/analyses", () => ({ saveAnalysis: mocks.saveAnalysis }));
+vi.mock("@/lib/analyses", () => ({ saveAnalysis: mocks.saveAnalysis, saveIdeas: mocks.saveIdeas, listAnalyses: mocks.runs }));
+vi.mock("@/lib/charters", () => ({ getLatestCharter: mocks.charter }));
+vi.mock("@/lib/ideas-ai", () => ({ generateIdeas: mocks.ideas }));
 vi.mock("@/lib/rubric-choice", () => ({ rubricForScoring: mocks.rubric }));
 vi.mock("@/lib/score-ai", () => ({ scoreDeal: mocks.score }));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 
-import { addDocument, createDeal, runScoring } from "@/app/deals/actions";
+import { addDocument, createDeal, runIdeas, runScoring } from "@/app/deals/actions";
 import { PLACEHOLDER_RUBRIC } from "@/config/placeholder-rubric";
 import { parseFormC } from "@/lib/formc";
 
@@ -95,5 +101,29 @@ describe("runScoring", () => {
     vi.spyOn(console, "error").mockImplementationOnce(() => {});
     expect((await runScoring({}, form())).error).toMatch(/nothing was saved/);
     expect(mocks.saveAnalysis).not.toHaveBeenCalled();
+  });
+});
+
+describe("runIdeas", () => {
+  const form = new FormData();
+  form.set("dealId", "7");
+  beforeEach(() => {
+    mocks.getDeal.mockResolvedValue({ id: 7, facts: parseFormC(xml) });
+    mocks.getDocuments.mockResolvedValue([doc]);
+    mocks.runs.mockResolvedValue([]);
+    mocks.ideas.mockResolvedValue({ alternatives: [], questions: [], removed: 0, model: "m" });
+  });
+
+  it("saves the suggestions, with or without a charter or scores", async () => {
+    expect(await runIdeas({}, form)).toEqual({});
+    expect(mocks.ideas.mock.calls[0][0]).toMatchObject({ securityType: "Revenue Share Agreement", charter: undefined });
+    expect(mocks.saveIdeas).toHaveBeenCalledWith(7, "tester", "m", { alternatives: [], questions: [], removed: 0 });
+  });
+
+  it("saves nothing when the AI fails", async () => {
+    mocks.ideas.mockRejectedValue(new Error("down"));
+    vi.spyOn(console, "error").mockImplementationOnce(() => {});
+    expect((await runIdeas({}, form)).error).toMatch(/nothing was saved/);
+    expect(mocks.saveIdeas).not.toHaveBeenCalled();
   });
 });

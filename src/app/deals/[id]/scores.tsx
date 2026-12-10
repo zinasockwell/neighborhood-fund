@@ -2,8 +2,10 @@ import Link from "next/link";
 import { MEMBERS } from "@/config/members";
 import { listAnalyses } from "@/lib/analyses";
 import { rubricForScoring } from "@/lib/rubric-choice";
-import { total, type Evidence } from "@/lib/score";
-import { ScoreButton } from "./score-button";
+import { total } from "@/lib/score";
+import { runScoring } from "../actions";
+import { Quotes } from "./quotes";
+import { RunButton } from "./run-button";
 
 const when = (iso: string) =>
   new Date(iso).toLocaleString("en-US", { timeZone: "America/New_York", dateStyle: "medium", timeStyle: "short" });
@@ -31,7 +33,12 @@ export async function Scores({ dealId, pagesTotal }: { dealId: number; pagesTota
       {rubric && !rubric.isActive && (
         <p className="mt-2 text-sm text-amber-800">No rubric is active yet, so the newest draft is used.</p>
       )}
-      <ScoreButton dealId={dealId} again={!!latest} />
+      <RunButton
+        action={runScoring}
+        dealId={dealId}
+        label={latest ? "Score again" : "Score this deal"}
+        pendingLabel="Scoring… (up to a minute)"
+      />
 
       {a && summary && (
         <div className="mt-5">
@@ -86,15 +93,4 @@ export async function Scores({ dealId, pagesTotal }: { dealId: number; pagesTota
       )}
     </section>
   );
-}
-
-function Quotes({ evidence }: { evidence: Evidence[] }) {
-  return evidence.map((e, i) => (
-    <blockquote key={i} className="mt-3 border-l-2 border-emerald-700 pl-3 text-sm text-stone-700">
-      “{e.quote}”
-      <span className="ml-2 text-stone-500">
-        {e.doc === "Cover form" ? e.doc : `${e.doc}, page ${e.page}`}
-      </span>
-    </blockquote>
-  ));
 }

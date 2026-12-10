@@ -3,7 +3,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 vi.mock("server-only", () => ({}));
 
 import { readFileSync } from "node:fs";
-import { listAnalyses, saveAnalysis } from "@/lib/analyses";
+import { getLatestIdeas, listAnalyses, saveAnalysis, saveIdeas } from "@/lib/analyses";
 import { db, ensureSchema } from "@/lib/db";
 import { getDeal, getDocuments, saveDeal, saveDocument } from "@/lib/deals";
 import { parseFormC } from "@/lib/formc";
@@ -44,5 +44,13 @@ describe.skipIf(!process.env.DATABASE_URL)("deals in the database", () => {
     await saveAnalysis(id, "tester", "m", run);
     await saveAnalysis(id, "tester", "m", { ...run, droppedQuotes: 1 });
     expect((await listAnalyses(id)).map((r) => r.content.droppedQuotes)).toEqual([1, 0]);
+  });
+
+  it("returns the newest suggestions", async () => {
+    const id = await saveDeal("tester", facts);
+    expect(await getLatestIdeas(id)).toBeUndefined();
+    await saveIdeas(id, "tester", "m", { alternatives: [], questions: [], removed: 1 });
+    await saveIdeas(id, "tester", "m", { alternatives: [], questions: [], removed: 2 });
+    expect((await getLatestIdeas(id))?.content.removed).toBe(2);
   });
 });
