@@ -1,10 +1,15 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { PLACEHOLDER_RUBRIC } from "@/config/placeholder-rubric";
+import { saveAnalysis } from "@/lib/analyses";
 import { DocumentSchema, type DealDocument } from "@/lib/deal-pages";
-import { getDeal, saveDeal, saveDocument } from "@/lib/deals";
+import { getDeal, getDocuments, saveDeal, saveDocument } from "@/lib/deals";
 import { parseFormC, type FormC } from "@/lib/formc";
 import { getCurrentMember } from "@/lib/member";
+import { rubricForScoring } from "@/lib/rubric-choice";
+import { sourcesFor } from "@/lib/score";
+import { scoreDeal } from "@/lib/score-ai";
 
 export type Result<T = object> = ({ ok: true } & T) | { ok: false; error: string };
 
@@ -45,4 +50,34 @@ export async function addDocument(dealId: number, doc: DealDocument): Promise<Re
   }
   revalidatePath(`/deals/${dealId}`);
   return { ok: true };
+}
+
+export type ScoreState = { error?: string };
+
+export async function runScoring(_prev: ScoreState, form: FormData): Promise<ScoreState> {
+  const member = await getCurrentMember();
+  if (!member) return { error: "Pick your name first." };
+  const dealId = Number(form.get("dealId"));
+  if (!Number.isInteger(dealId) || dealId < 1) return { error: "That deal no longer exists." };
+
+  try {
+    const deal = await getDeal(dealId);
+    if (!deal) return { error: "That deal no longer exists." };
+    const documents = await getDocuments(dealId);
+    if (!documents.length) return { error: "Add the filing's PDFs first." };
+
+    const chosen = await rubricForScoring();
+    const rubric = chosen?.content ?? PLACEHOLDER_RUBRIC;
+    const { model, ...results } = await scoreDeal(rubric, sourcesFor(deal.facts, documents));
+    await saveAnalysis(dealId, member.id, model, {
+      rubricId: chosen?.id ?? null,
+      pagesTotal: documents.reduce((n, d) => n + d.pages.length, 0),
+      ...results,
+    });
+  } catch (e) {
+    console.error(e);
+    return { error: "Scoring didn't finish, so nothing was saved. Please try again." };
+  }
+  revalidatePath(`/deals/${dealId}`);
+  return {};
 }

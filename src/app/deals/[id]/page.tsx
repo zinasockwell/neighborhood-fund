@@ -5,6 +5,7 @@ import { Suspense } from "react";
 import { getDeal, getDocuments } from "@/lib/deals";
 import { money, thingsToCheck, totalDebt, type FormC, type Years } from "@/lib/formc";
 import { UploadForm } from "../upload-form";
+import { Scores } from "./scores";
 
 export default function DealPage({ params }: PageProps<"/deals/[id]">) {
   return (
@@ -54,6 +55,8 @@ async function Deal({ params }: { params: PageProps<"/deals/[id]">["params"] }) 
           </ul>
         </>
       )}
+
+      <Scores dealId={deal.id} pagesTotal={documents.reduce((n, d) => n + d.pages.length, 0)} />
 
       <h2 className="mt-10 text-lg font-semibold">Documents</h2>
       {documents.length === 0 && <p className="mt-3 text-stone-600">No PDFs added yet.</p>}

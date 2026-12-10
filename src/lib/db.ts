@@ -74,6 +74,16 @@ export function ensureSchema() {
           pages   jsonb NOT NULL,
           PRIMARY KEY (deal_id, name)
         )`,
+      // Every scoring run of a deal.
+      sql`
+        CREATE TABLE IF NOT EXISTS deal_analyses (
+          id         bigserial PRIMARY KEY,
+          deal_id    bigint NOT NULL REFERENCES deals(id) ON DELETE CASCADE,
+          created_at timestamptz NOT NULL DEFAULT now(),
+          created_by text NOT NULL,
+          model      text NOT NULL,
+          content    jsonb NOT NULL
+        )`,
     ]);
   })().catch((e) => {
     ready = undefined;

@@ -6,12 +6,21 @@ const mocks = vi.hoisted(() => ({
   saveDeal: vi.fn(),
   getDeal: vi.fn(),
   saveDocument: vi.fn(),
+  getDocuments: vi.fn(),
+  saveAnalysis: vi.fn(),
+  rubric: vi.fn(),
+  score: vi.fn(),
 }));
 vi.mock("@/lib/member", () => ({ getCurrentMember: mocks.member }));
-vi.mock("@/lib/deals", () => ({ saveDeal: mocks.saveDeal, getDeal: mocks.getDeal, saveDocument: mocks.saveDocument }));
+vi.mock("@/lib/deals", () => ({ saveDeal: mocks.saveDeal, getDeal: mocks.getDeal, saveDocument: mocks.saveDocument, getDocuments: mocks.getDocuments }));
+vi.mock("@/lib/analyses", () => ({ saveAnalysis: mocks.saveAnalysis }));
+vi.mock("@/lib/rubric-choice", () => ({ rubricForScoring: mocks.rubric }));
+vi.mock("@/lib/score-ai", () => ({ scoreDeal: mocks.score }));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 
-import { addDocument, createDeal } from "@/app/deals/actions";
+import { addDocument, createDeal, runScoring } from "@/app/deals/actions";
+import { PLACEHOLDER_RUBRIC } from "@/config/placeholder-rubric";
+import { parseFormC } from "@/lib/formc";
 
 const xml = readFileSync(new URL("./fixtures/form-c.xml", import.meta.url), "utf8");
 const doc = { name: "document_1.pdf", pages: [{ text: "Hello", method: "ocr" as const, confidence: 90 }] };
@@ -51,5 +60,40 @@ describe("addDocument", () => {
     mocks.member.mockResolvedValue(undefined);
     expect(await addDocument(7, doc)).toMatchObject({ ok: false });
     expect(mocks.saveDocument).not.toHaveBeenCalled();
+  });
+});
+
+describe("runScoring", () => {
+  const form = () => {
+    const f = new FormData();
+    f.set("dealId", "7");
+    return f;
+  };
+  beforeEach(() => {
+    mocks.getDeal.mockResolvedValue({ id: 7, facts: parseFormC(xml) });
+    mocks.getDocuments.mockResolvedValue([doc]);
+    mocks.score.mockResolvedValue({ screens: [], criteria: [], droppedQuotes: 0, model: "m" });
+  });
+
+  it("uses the placeholder when the group has no rubric, and saves the run", async () => {
+    expect(await runScoring({}, form())).toEqual({});
+    expect(mocks.score.mock.calls[0][0]).toBe(PLACEHOLDER_RUBRIC);
+    expect(mocks.saveAnalysis).toHaveBeenCalledWith(7, "tester", "m", expect.objectContaining({ rubricId: null, pagesTotal: 1 }));
+  });
+
+  it("uses the group's rubric when there is one", async () => {
+    mocks.rubric.mockResolvedValue({ id: 3, content: { hardScreens: [], criteria: [], founderQuestions: [] } });
+    await runScoring({}, form());
+    expect(mocks.saveAnalysis.mock.calls[0][3]).toMatchObject({ rubricId: 3 });
+  });
+
+  it("saves nothing without documents or when the AI fails", async () => {
+    mocks.getDocuments.mockResolvedValue([]);
+    expect((await runScoring({}, form())).error).toMatch(/PDFs/);
+    mocks.getDocuments.mockResolvedValue([doc]);
+    mocks.score.mockRejectedValue(new Error("down"));
+    vi.spyOn(console, "error").mockImplementationOnce(() => {});
+    expect((await runScoring({}, form())).error).toMatch(/nothing was saved/);
+    expect(mocks.saveAnalysis).not.toHaveBeenCalled();
   });
 });
