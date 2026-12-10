@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<edgarSubmission xmlns="http://www.sec.gov/edgar/formc" xmlns:com="http://www.sec.gov/edgar/common">
+  <headerData><submissionType>C</submissionType><filerInfo><filer><filerCredentials><filerCik>0009999999</filerCik></filerCredentials></filer></filerInfo></headerData>
+  <formData>
+    <issuerInformation>
+      <issuerInfo>
+        <nameOfIssuer>Made-Up Bread &amp; Butter LLC</nameOfIssuer>
+        <legalStatus><legalStatusForm>Limited Liability Company</legalStatusForm><dateIncorporation>09-23-2024</dateIncorporation></legalStatus>
+        <issuerAddress><com:city>Newport</com:city><com:stateOrCountry>VA</com:stateOrCountry></issuerAddress>
+        <issuerWebsite>example.test</issuerWebsite>
+      </issuerInfo>
+      <companyName>Example Portal LLC</companyName>
+    </issuerInformation>
+    <offeringInformation>
+      <compensationAmount>7.9% of the offering amount</compensationAmount>
+      <securityOfferedType>Other</securityOfferedType>
+      <securityOfferedOtherDesc>Revenue Share Agreement</securityOfferedOtherDesc>
+      <offeringAmount>50000.00</offeringAmount>
+      <maximumOfferingAmount>124000.00</maximumOfferingAmount>
+      <deadlineDate>04-30-2027</deadlineDate>
+    </offeringInformation>
+    <annualReportDisclosureRequirements>
+      <currentEmployees>1</currentEmployees>
+      <totalAssetMostRecentFiscalYear>145993.00</totalAssetMostRecentFiscalYear>
+      <totalAssetPriorFiscalYear>48050.00</totalAssetPriorFiscalYear>
+      <cashEquiMostRecentFiscalYear>1149.00</cashEquiMostRecentFiscalYear>
+      <cashEquiPriorFiscalYear>6025.00</cashEquiPriorFiscalYear>
+      <shortTermDebtMostRecentFiscalYear>0.00</shortTermDebtMostRecentFiscalYear>
+      <longTermDebtMostRecentFiscalYear>185724.00</longTermDebtMostRecentFiscalYear>
+      <revenueMostRecentFiscalYear>1018.00</revenueMostRecentFiscalYear>
+      <netIncomeMostRecentFiscalYear>-174314.04</netIncomeMostRecentFiscalYear>
+    </annualReportDisclosureRequirements>
+    <signatureInfo><signaturePersons><signaturePerson><signatureDate>08-28-2026</signatureDate></signaturePerson></signaturePersons></signatureInfo>
+  </formData>
+</edgarSubmission>
