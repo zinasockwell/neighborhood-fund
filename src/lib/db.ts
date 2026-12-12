@@ -94,6 +94,28 @@ export function ensureSchema() {
           model      text NOT NULL,
           content    jsonb NOT NULL
         )`,
+      // Decision log. Each member's view of a deal; a change adds a row.
+      sql`
+        CREATE TABLE IF NOT EXISTS deal_views (
+          id         bigserial PRIMARY KEY,
+          deal_id    bigint NOT NULL REFERENCES deals(id) ON DELETE CASCADE,
+          member_id  text NOT NULL,
+          created_at timestamptz NOT NULL DEFAULT now(),
+          stance     text NOT NULL,
+          reason     text NOT NULL,
+          amount     numeric
+        )`,
+      // Where the group landed, including dissent; a change adds a row.
+      sql`
+        CREATE TABLE IF NOT EXISTS deal_outcomes (
+          id         bigserial PRIMARY KEY,
+          deal_id    bigint NOT NULL REFERENCES deals(id) ON DELETE CASCADE,
+          created_at timestamptz NOT NULL DEFAULT now(),
+          created_by text NOT NULL,
+          outcome    text NOT NULL,
+          summary    text NOT NULL,
+          dissent    text NOT NULL
+        )`,
     ]);
   })().catch((e) => {
     ready = undefined;

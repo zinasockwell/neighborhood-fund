@@ -116,3 +116,12 @@ criterion that couldn't be scored). One AI call suggests other structures and
 filing-specific questions. Code removes any that don't quote the documents, use
 a figure not found in them, or repeat the offer. It doesn't judge whether an
 idea is sensible or legal.
+
+## Decision log (step 4)
+
+On each deal's page, every member records their own view (leaning toward
+investing, passing or not sure) with a reason and an optional amount, and anyone
+can record where the group landed, including who disagreed. Others' views stay
+hidden until you have recorded yours. Views are filed under the signed-in
+member. Changing a view or the group's note adds a new row; nothing is
+overwritten. `/decisions` summarizes every deal.
