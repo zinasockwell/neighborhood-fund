@@ -131,7 +131,7 @@ export function Chat({ name, initial, finished }: { name: string; initial: Answe
   }
 
   async function restart() {
-    if (busy || current === "done") return;
+    if (busy) return;
     const ok = window.confirm(
       "Start a new pass? Your saved answers are kept, and the group keeps using them until you save the new pass.",
     );
@@ -168,7 +168,7 @@ export function Chat({ name, initial, finished }: { name: string; initial: Answe
           {count} of {QUESTIONS.length} answered{finished && current !== "done" ? " · you've submitted before" : ""}
         </span>
         <span className="flex flex-wrap justify-end gap-x-4 gap-y-1">
-          {count > 0 && current !== "done" && (
+          {count > 0 && (
             <button onClick={restart} disabled={busy} className="text-emerald-800 hover:underline disabled:opacity-50">
               Start over
             </button>
@@ -262,6 +262,10 @@ export function Chat({ name, initial, finished }: { name: string; initial: Answe
             <Link href="/questionnaire/notes" className="font-medium text-emerald-800 underline">
               Your notes
             </Link>
+            {" · "}
+            <button onClick={restart} disabled={busy} className="font-medium text-emerald-800 underline disabled:opacity-50">
+              Start over
+            </button>
           </p>
         )}
         <div ref={end} />
