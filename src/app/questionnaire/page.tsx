@@ -1,10 +1,10 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { MEMBERS } from "@/config/members";
-import { QUESTIONS } from "@/config/questions";
+import { getWorkingAnswers } from "@/lib/chat-store";
 import { getCurrentMember } from "@/lib/member";
-import { getAnswers, submittedMemberIds } from "@/lib/questionnaire";
-import { QuestionnaireForm } from "./questionnaire-form";
+import { submittedMemberIds } from "@/lib/questionnaire";
+import { Chat } from "./chat";
 
 export default function QuestionnairePage() {
   return (
@@ -25,7 +25,7 @@ export default function QuestionnairePage() {
 async function Questionnaire() {
   const member = await getCurrentMember();
   if (!member) return null;
-  const [initial, submitted] = await Promise.all([getAnswers(member.id), submittedMemberIds()]);
+  const [initial, submitted] = await Promise.all([getWorkingAnswers(member.id), submittedMemberIds()]);
 
   return (
     <>
@@ -46,9 +46,7 @@ async function Questionnaire() {
           See the group summary & meeting agenda →
         </Link>
       </p>
-      <div className="mt-8">
-        <QuestionnaireForm questions={QUESTIONS} initial={initial} />
-      </div>
+      <Chat name={member.name} initial={initial} finished={submitted.has(member.id)} />
     </>
   );
 }

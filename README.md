@@ -125,3 +125,16 @@ can record where the group landed, including who disagreed. Others' views stay
 hidden until you have recorded yours. Views are filed under the signed-in
 member. Changing a view or the group's note adds a new row; nothing is
 overwritten. `/decisions` summarizes every deal.
+
+## Questionnaire chat
+
+`/questionnaire` is a chat. Code decides the order, what counts as a valid
+answer, and what is saved; the AI only reads typed messages (which option was
+meant, whether it was a question, which listed sources fit). The bot never
+writes explanations: when asked something it points to `src/config/sources.ts`
+(hand-checked links), offers a web search link, and can save the question to
+the member's notes. Typed comments are saved word for word in the member's
+private notes (`/questionnaire/notes`, markdown, downloadable). Answers go to a
+draft and only replace the finished questionnaire when the member saves, so the
+group summary never sees half-finished answers. The old form is at
+`/questionnaire/form`.
