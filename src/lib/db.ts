@@ -116,6 +116,24 @@ export function ensureSchema() {
           summary    text NOT NULL,
           dissent    text NOT NULL
         )`,
+      // Answers given in the chat before the member finishes. Only a finished
+      // questionnaire is written to questionnaire_responses.
+      sql`
+        CREATE TABLE IF NOT EXISTS questionnaire_drafts (
+          member_id  text PRIMARY KEY,
+          answers    jsonb NOT NULL,
+          updated_at timestamptz NOT NULL DEFAULT now()
+        )`,
+      // A member's own notes from the chat. Private to them.
+      sql`
+        CREATE TABLE IF NOT EXISTS questionnaire_notes (
+          id          bigserial PRIMARY KEY,
+          member_id   text NOT NULL,
+          question_id text,
+          kind        text NOT NULL,
+          text        text NOT NULL,
+          created_at  timestamptz NOT NULL DEFAULT now()
+        )`,
     ]);
   })().catch((e) => {
     ready = undefined;

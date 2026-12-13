@@ -8,6 +8,7 @@ import { dummyForm } from "./helpers/dummy";
 const signedIn = vi.hoisted(() => ({ member: undefined as { id: string; name: string } | undefined }));
 vi.mock("@/lib/member", () => ({ getCurrentMember: async () => signedIn.member }));
 vi.mock("next/cache", () => ({ revalidatePath: () => {} }));
+vi.mock("server-only", () => ({}));
 
 import { submitQuestionnaire } from "@/app/questionnaire/actions";
 

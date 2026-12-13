@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { parseAnswers } from "@/lib/answers";
 import { getCurrentMember } from "@/lib/member";
+import { clearDraft } from "@/lib/chat-store";
 import { saveAnswers } from "@/lib/questionnaire";
 
 export type SaveState = { errors?: Record<string, string>; saved?: boolean; failed?: string };
@@ -18,6 +19,7 @@ export async function submitQuestionnaire(_prev: SaveState, form: FormData): Pro
 
   try {
     await saveAnswers(member.id, answers);
+    await clearDraft(member.id); // a chat draft would otherwise hide what was just saved
   } catch (e) {
     console.error(e);
     return { failed: "Couldn't save your answers. Please try again." };
