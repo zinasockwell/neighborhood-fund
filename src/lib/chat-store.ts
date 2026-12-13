@@ -22,6 +22,15 @@ export async function saveDraftAnswer(memberId: string, questionId: string, valu
     ON CONFLICT (member_id) DO UPDATE SET answers = EXCLUDED.answers, updated_at = now()`;
 }
 
+// Starts a fresh pass: an empty draft. The saved answers are untouched until the
+// member saves the new pass, so the group summary keeps using them meanwhile.
+export async function startOverDraft(memberId: string): Promise<void> {
+  await ensureSchema();
+  await db()`
+    INSERT INTO questionnaire_drafts (member_id, answers) VALUES (${memberId}, '{}'::jsonb)
+    ON CONFLICT (member_id) DO UPDATE SET answers = '{}'::jsonb, updated_at = now()`;
+}
+
 export async function clearDraft(memberId: string): Promise<void> {
   await ensureSchema();
   await db()`DELETE FROM questionnaire_drafts WHERE member_id = ${memberId}`;

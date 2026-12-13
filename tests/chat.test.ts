@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { QUESTIONS } from "@/config/questions";
 import { parseAnswers } from "@/lib/answers";
-import { answeredCount, checkAnswer, describeAnswer, firstUnanswered, isComplete, notesMarkdown, type Note } from "@/lib/chat";
+import { answeredCount, answersMarkdown, checkAnswer, describeAnswer, firstUnanswered, isComplete, notesMarkdown, type Note } from "@/lib/chat";
 import { dummyForm } from "./helpers/dummy";
 
 const q = (id: string) => QUESTIONS.find((x) => x.id === id)!;
@@ -87,5 +87,26 @@ describe("notesMarkdown", () => {
     expect(md).toContain("- 2026-12-12: Community first");
     expect(md).toContain("- 2026-12-13: Maybe longer\n  if I know them");
     expect(md).toContain("## Questions to look into\n\n- 2026-12-13: What is a normal return?");
+  });
+});
+
+describe("answersMarkdown", () => {
+  const first = parseAnswers(dummyForm(0)).answers;
+  const second = { ...first, horizon: "5+ years" };
+
+  it("lists every pass, newest first, numbered in the order they were saved", () => {
+    const md = answersMarkdown([
+      { createdAt: "2026-12-01T15:00:00Z", answers: first },
+      { createdAt: "2026-12-20T15:00:00Z", answers: second },
+    ]);
+    expect(md.indexOf("## Pass 2, saved 2026-12-20 (current)")).toBeLessThan(md.indexOf("## Pass 1, saved 2026-12-01"));
+    expect(md).toContain("**How long can your money be tied up?**");
+    expect(md).toContain("5+ years");
+    expect(md).toContain("Under 2 years"); // the first pass's answer is still there
+    expect(md).toMatch(/ → /); // rankings read in one line
+  });
+
+  it("says so when nothing is saved", () => {
+    expect(answersMarkdown([])).toContain("Nothing saved yet.");
   });
 });

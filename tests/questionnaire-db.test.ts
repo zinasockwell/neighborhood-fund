@@ -16,6 +16,7 @@ const B = `${PREFIX}b__`;
 
 async function cleanUp() {
   await db()`DELETE FROM questionnaire_responses WHERE starts_with(member_id, ${PREFIX})`;
+  await db()`DELETE FROM questionnaire_versions WHERE starts_with(member_id, ${PREFIX})`;
 }
 
 describe.skipIf(!hasDb)("questionnaire storage (Neon)", () => {

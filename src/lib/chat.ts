@@ -86,3 +86,21 @@ export function notesMarkdown(notes: Note[]): string {
   if (loose.length) out.push("## Other comments", "", ...loose.map(bullet), "");
   return out.join("\n").trimEnd() + "\n";
 }
+
+// Every saved pass as one markdown document, newest first.
+export function answersMarkdown(versions: { createdAt: string; answers: Answers }[]): string {
+  const out = ["# My earlier answers", "", "_Only you can see this page. Each time you save, that pass is kept here._", ""];
+  const total = versions.length;
+  [...versions].reverse().forEach((v, i) => {
+    out.push(`## Pass ${total - i}, saved ${day(v.createdAt)}${i === 0 ? " (current)" : ""}`, "");
+    QUESTIONS.forEach((q, n) => {
+      const a = v.answers[q.id];
+      // A ranking as "1. A  2. B" would be read as a nested numbered list.
+      const shown = q.type === "rank" && Array.isArray(a) ? a.join(" → ") : describeAnswer(q, a);
+      out.push(`${n + 1}. **${q.prompt}**  `, `   ${shown.replace(/\n+/g, " ")}`);
+    });
+    out.push("");
+  });
+  if (!total) out.push("Nothing saved yet.");
+  return out.join("\n").trimEnd() + "\n";
+}

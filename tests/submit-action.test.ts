@@ -19,6 +19,7 @@ const OTHER = `${PREFIX}other__`;
 
 async function cleanUp() {
   await db()`DELETE FROM questionnaire_responses WHERE starts_with(member_id, ${PREFIX})`;
+  await db()`DELETE FROM questionnaire_versions WHERE starts_with(member_id, ${PREFIX})`;
 }
 
 describe("submitQuestionnaire (the form's save action)", () => {
