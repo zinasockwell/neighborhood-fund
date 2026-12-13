@@ -6,7 +6,7 @@ import { QUESTIONS, type Question } from "@/config/questions";
 import type { Source } from "@/config/sources";
 import type { Answers, AnswerValue, MultiAnswer } from "@/lib/answers";
 import { answeredCount, describeAnswer, firstUnanswered, isComplete } from "@/lib/chat";
-import { finishQuestionnaire, saveQuestionNote, sendMessage, tapAnswer, type Saved } from "./chat-actions";
+import { finishQuestionnaire, saveQuestionNote, sendMessage, startOver, tapAnswer, type Saved } from "./chat-actions";
 
 type Msg =
   | { id: number; from: "bot" | "me"; text: string; help?: string }
@@ -130,6 +130,27 @@ export function Chat({ name, initial, finished }: { name: string; initial: Answe
     bot("Saved. You can come back and change anything any time.");
   }
 
+  async function restart() {
+    if (busy || current === "done") return;
+    const ok = window.confirm(
+      "Start a new pass? Your saved answers are kept, and the group keeps using them until you save the new pass.",
+    );
+    if (!ok) return;
+    setBusy(true);
+    const res = await startOver();
+    setBusy(false);
+    if (!res.ok) return bot("Couldn't start over just now. Please try again.");
+    setAnswers({});
+    setPicks([]);
+    setOther("");
+    setCurrent(QUESTIONS[0].id);
+    setMsgs((m) => [
+      ...m,
+      { id: mk(), from: "bot", text: "Starting a new pass. Your earlier answers are saved." },
+      { id: mk(), from: "bot", text: QUESTIONS[0].prompt, help: QUESTIONS[0].help },
+    ]);
+  }
+
   function change(q: Question) {
     setCurrent(q.id);
     setPicks([]);
@@ -146,7 +167,15 @@ export function Chat({ name, initial, finished }: { name: string; initial: Answe
         <span>
           {count} of {QUESTIONS.length} answered{finished && current !== "done" ? " · you've submitted before" : ""}
         </span>
-        <span className="flex gap-4">
+        <span className="flex flex-wrap justify-end gap-x-4 gap-y-1">
+          {count > 0 && current !== "done" && (
+            <button onClick={restart} disabled={busy} className="text-emerald-800 hover:underline disabled:opacity-50">
+              Start over
+            </button>
+          )}
+          <Link href="/questionnaire/history" className="text-emerald-800 hover:underline">
+            Earlier answers
+          </Link>
           <Link href="/questionnaire/notes" className="text-emerald-800 hover:underline">
             My notes
           </Link>

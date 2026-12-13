@@ -10,6 +10,7 @@ const mocks = vi.hoisted(() => ({
   getWorkingAnswers: vi.fn(),
   finishDraft: vi.fn(),
   readMessage: vi.fn(),
+  startOverDraft: vi.fn(),
 }));
 vi.mock("@/lib/member", () => ({ getCurrentMember: async () => mocks.member }));
 vi.mock("@/lib/chat-store", () => ({
@@ -17,11 +18,12 @@ vi.mock("@/lib/chat-store", () => ({
   addNote: mocks.addNote,
   getWorkingAnswers: mocks.getWorkingAnswers,
   finishDraft: mocks.finishDraft,
+  startOverDraft: mocks.startOverDraft,
 }));
 vi.mock("@/lib/chat-ai", () => ({ readMessage: mocks.readMessage }));
 vi.mock("next/cache", () => ({ revalidatePath: () => {} }));
 
-import { finishQuestionnaire, saveQuestionNote, sendMessage, tapAnswer } from "@/app/questionnaire/chat-actions";
+import { finishQuestionnaire, saveQuestionNote, sendMessage, startOver, tapAnswer } from "@/app/questionnaire/chat-actions";
 
 beforeEach(() => {
   vi.resetAllMocks();
@@ -94,5 +96,15 @@ describe("finishQuestionnaire", () => {
     mocks.getWorkingAnswers.mockResolvedValue(full);
     expect(await finishQuestionnaire()).toEqual({ ok: true });
     expect(mocks.finishDraft).toHaveBeenCalledWith("malek", full);
+  });
+});
+
+describe("startOver", () => {
+  it("empties only the signed-in member's draft", async () => {
+    expect(await startOver()).toEqual({ ok: true });
+    expect(mocks.startOverDraft).toHaveBeenCalledWith("malek");
+    mocks.member = undefined;
+    expect(await startOver()).toEqual({ ok: false });
+    expect(mocks.startOverDraft).toHaveBeenCalledTimes(1);
   });
 });

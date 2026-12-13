@@ -138,3 +138,9 @@ private notes (`/questionnaire/notes`, markdown, downloadable). Answers go to a
 draft and only replace the finished questionnaire when the member saves, so the
 group summary never sees half-finished answers. The old form is at
 `/questionnaire/form`.
+
+Every time a member saves the questionnaire, that pass is added to
+`questionnaire_versions` (nothing is overwritten; a save with no changes adds
+nothing). "Start over" begins a new pass with an empty draft; the saved answers,
+and what the group summary uses, stay until the new pass is saved. Earlier
+passes are at `/questionnaire/history` as downloadable markdown.

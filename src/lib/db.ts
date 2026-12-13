@@ -124,6 +124,20 @@ export function ensureSchema() {
           answers    jsonb NOT NULL,
           updated_at timestamptz NOT NULL DEFAULT now()
         )`,
+      // Every saved pass of a member's answers, so redoing the questionnaire never
+      // loses an earlier pass. questionnaire_responses stays the current one.
+      sql`
+        CREATE TABLE IF NOT EXISTS questionnaire_versions (
+          id         bigserial PRIMARY KEY,
+          member_id  text NOT NULL,
+          answers    jsonb NOT NULL,
+          created_at timestamptz NOT NULL DEFAULT now()
+        )`,
+      // Answers saved before history existed become each member's first pass.
+      sql`
+        INSERT INTO questionnaire_versions (member_id, answers, created_at)
+        SELECT r.member_id, r.answers, r.updated_at FROM questionnaire_responses r
+        WHERE NOT EXISTS (SELECT 1 FROM questionnaire_versions v WHERE v.member_id = r.member_id)`,
       // A member's own notes from the chat. Private to them.
       sql`
         CREATE TABLE IF NOT EXISTS questionnaire_notes (

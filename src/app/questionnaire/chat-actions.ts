@@ -6,7 +6,7 @@ import type { Source } from "@/config/sources";
 import type { AnswerValue } from "@/lib/answers";
 import { checkAnswer, isComplete } from "@/lib/chat";
 import { readMessage } from "@/lib/chat-ai";
-import { addNote, finishDraft, getWorkingAnswers, saveDraftAnswer } from "@/lib/chat-store";
+import { addNote, finishDraft, getWorkingAnswers, saveDraftAnswer, startOverDraft } from "@/lib/chat-store";
 import { getCurrentMember } from "@/lib/member";
 
 const MAX_MESSAGE = 1500;
@@ -110,4 +110,17 @@ export async function finishQuestionnaire(): Promise<{ ok: true } | { ok: false;
   }
   revalidatePath("/questionnaire");
   return { ok: true };
+}
+
+// Begin a new pass. Earlier saved answers are kept (see the history page).
+export async function startOver(): Promise<{ ok: boolean }> {
+  const member = await getCurrentMember();
+  if (!member) return { ok: false };
+  try {
+    await startOverDraft(member.id);
+    return { ok: true };
+  } catch (e) {
+    console.error(e);
+    return { ok: false };
+  }
 }
